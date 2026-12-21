@@ -37,6 +37,10 @@ from gdt.missions.fermi.gbm.poshist import GbmPosHist
 def test_file():
     return data_path / 'fermi-gbm/glg_poshist_all_170101_v01.fit'
 
+@pytest.fixture
+def test_files():
+    return [data_path / 'fermi-gbm/glg_poshist_all_170101_v01.fit', data_path / 'fermi-gbm/glg_poshist_all_170102_v01.fit']
+
 
 def test_get_spacecraft_frame(test_file):
     if not test_file.exists():
