@@ -28,8 +28,10 @@
 #
 import numpy as np
 import astropy.units as u
+from astropy.io import fits
 from astropy.timeseries import TimeSeries
 import astropy.coordinates.representation as r
+from numpy.lib.recfunctions import stack_arrays
 from gdt.core.coords import Quaternion
 from gdt.core.file import FitsFileContextManager
 from gdt.core.coords.spacecraft import SpacecraftFrameModelMixin, SpacecraftStatesModelMixin
@@ -107,3 +109,46 @@ class GbmPosHist(SpacecraftFrameModelMixin, SpacecraftStatesModelMixin, FitsFile
     @staticmethod
     def _in_saa(flags: np.array) -> np.array:
         return (flags & 0x02) != 0
+
+    @classmethod
+    def merge(cls, poshists):
+        """Merge multiple PosHists into a single PosHist object.
+
+        Args:
+            poshists (list of :class:`PosHist`): List of PosHist objects
+
+        Returns:
+            :class:`PosHist`: The merged PosHist object
+        """
+        # sort by tstart
+        idx = np.argsort([poshist.headers[0]['DATE-OBS'] for poshist in poshists])
+
+        # remove overlapping times
+        first_poshist = poshists[idx[0]]
+        tstop = first_poshist.column(1, 'SCLK_UTC')[-1]
+        data = [first_poshist.hdulist[1].data]
+        for i in idx[1:]:
+            times_i = poshists[i].column(1, 'SCLK_UTC')
+            mask = (times_i > tstop)
+            if mask.sum():
+                data.append(poshists[i].hdulist[1].data[mask])
+                tstop = times_i[mask][-1]
+
+        # construct hdu copy with merged data
+        hdus = [hdu.copy() for hdu in poshists[idx[0]].hdulist]
+        hdus[1].data = stack_arrays(data, asrecarray=True, usemask=False)
+
+        # update TSTOP and DATE-END header keys to match last posthist file
+        if len(data) > 1:
+            last_poshist = poshists[idx[-1]]
+            for i, hdu in enumerate(hdus):
+                hdu.header['TSTOP'] = last_poshist.headers[i]['TSTOP']
+                hdu.header['DATE-END'] = last_poshist.headers[i]['DATE-END']
+
+        # create object with merged data
+        obj = cls()
+        obj._filename = poshists[idx[0]]._filename
+        obj._hdulist = fits.HDUList(hdus)
+        obj._headers = PosHistHeaders.from_headers([hdu.header for hdu in hdus])
+
+        return obj
