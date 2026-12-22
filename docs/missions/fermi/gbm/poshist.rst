@@ -155,6 +155,13 @@ frames, even on the entire series of frames contained within the poshist file.
 For more details on working with the |SpacecraftFrame|, 
 see :external:ref:`Spacecraft Attitude, Position, and Coordinates<core-coords>`.
 
+Multiple |GbmPosHist| objects can also be merged into a single, continuous 
+object:
+    
+    >>> poshist = GbmPosHist.merge([poshist2, poshist1])
+
+which can be useful for analyses that span multiple position history files.
+
 Now all of this great, but we can also make a sky plot at a given time.  We
 can plot in either the Equatorial frame:
     
