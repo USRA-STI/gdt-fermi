@@ -116,3 +116,23 @@ def test_get_spacecraft_states(test_file):
         state = states[2929]
         assert state['saa'] == True
         assert state['sun'] == True
+
+
+def test_poshist_merge(test_files):
+
+    file1, file2 = test_files
+
+    if not (file1.exists() and file2.exists()):
+        pytest.skip("test files aren't downloaded. run 'gdt-data download fermi-gbm'.")
+
+    with GbmPosHist.open(file1) as poshist1:
+        with GbmPosHist.open(file2) as poshist2:
+            # test merging two poshist files in reverse order, sorting will fix the order
+            merge = GbmPosHist.merge([poshist2, poshist1])
+            assert merge.hdulist[1].data.shape[0] == 172920
+            assert merge.headers[0]['DATE-END'] == '2017-01-03T00:02:08.524'
+
+            # test overlap behavior which ignores matching times from merging identical file
+            merge = GbmPosHist.merge([poshist1, poshist1])
+            assert merge.hdulist[1].data.shape[0] == 86520
+            assert merge.headers[0]['DATE-END'] == '2017-01-02T00:02:08.524'
