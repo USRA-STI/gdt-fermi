@@ -121,7 +121,7 @@ class GbmPosHist(SpacecraftFrameModelMixin, SpacecraftStatesModelMixin, FitsFile
             :class:`PosHist`: The merged PosHist object
         """
         # sort by tstart
-        idx = np.argsort([poshist.headers[0]['DATE-OBS'] for poshist in poshists])
+        idx = np.argsort([poshist.headers[0]['TSTART'] for poshist in poshists])
 
         # remove overlapping times
         first_poshist = poshists[idx[0]]
