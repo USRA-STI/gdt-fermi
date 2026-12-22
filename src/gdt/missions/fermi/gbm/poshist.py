@@ -112,13 +112,13 @@ class GbmPosHist(SpacecraftFrameModelMixin, SpacecraftStatesModelMixin, FitsFile
 
     @classmethod
     def merge(cls, poshists):
-        """Merge multiple PosHists into a single PosHist object.
+        """Merge multiple GbmPosHists into a single GbmPosHist object.
 
         Args:
-            poshists (list of :class:`PosHist`): List of PosHist objects
+            poshists (list of :class:`GbmPosHist`): List of GbmPosHist objects
 
         Returns:
-            :class:`PosHist`: The merged PosHist object
+            :class:`GbmPosHist`: The merged GbmPosHist object
         """
         # sort by tstart
         idx = np.argsort([poshist.headers[0]['TSTART'] for poshist in poshists])
